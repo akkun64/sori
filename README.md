@@ -7,10 +7,6 @@ It is a port, not a remake: the app runs Samsung's original code and resources, 
 the phone's firmware, with targeted patches and a small compatibility layer for everything that
 changed in Android since KitKat. [`app/`](app/) holds the ported app itself, ready to build.
 
-> [!IMPORTANT]
-> **This repository contains Samsung's app** (its code in `app/smali` and its resources in
-> `app/res`). Keep the repository private, and don't redistribute it or the APKs built from it.
-
 ## Features
 
 Everything in the original app works on the phones tested so far (Android 15 and 16):
@@ -90,5 +86,4 @@ Samsung's property and isn't covered by the GPL.
 ## Legal
 
 Samsung, Galaxy and the Music app are trademarks and property of Samsung Electronics. This project
-is not affiliated with or endorsed by Samsung. This repository includes Samsung's app for the
-owner's personal use: keep it private.
+is not affiliated with or endorsed by Samsung.

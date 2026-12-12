@@ -1,16 +1,15 @@
 # sori
 
-Patch tooling that ports Samsung's 2014 **Music** app (Galaxy Grand Prime / Core Prime,
-Android 4.4) to current Android, so it runs on any phone with Android 7 or newer, Samsung or not.
+Samsung's 2014 **Music** app (Galaxy Grand Prime / Core Prime,
+Android 4.4), ported to current Android, so it runs on any phone with Android 7 or newer, Samsung or not.
 
 It is a port, not a remake: the app runs Samsung's original code and resources, deodexed from
 the phone's firmware, with targeted patches and a small compatibility layer for everything that
-changed in Android since KitKat.
+changed in Android since KitKat. [`app/`](app/) holds the ported app itself, ready to build.
 
 > [!IMPORTANT]
-> **This repository contains no Samsung code.** It holds only the build scripts, the patches and
-> the compatibility shim. To build the app you need the original files from a device or firmware
-> you own. The APK you build is for your own use: don't redistribute it.
+> **This repository contains Samsung's app** (its code in `app/smali` and its resources in
+> `app/res`). Keep the repository private, and don't redistribute it or the APKs built from it.
 
 ## Features
 
@@ -31,34 +30,18 @@ Music.
 - Linux or macOS with `bash`, `make`, `curl`, Python 3, JDK 11+
 - Android SDK with build-tools 36 and a platform (default `android-37.0`), at `$ANDROID_HOME`
   (default `~/Android/Sdk`)
-- `adb`, and the source device: a Galaxy Grand Prime / Core Prime family phone on Android 4.4
-  with the stock Music app (`SamsungMusic_20_ESS`)
+- `adb` to install it
 
 ## Building
 
 ```sh
 make tools                 # download the pinned apktool / baksmali (checksummed)
-make pull SERIAL=<serial>  # copy the app, its odex and the framework from the old phone
-make prepare               # decode + deodex into work/app
-make build                 # patch and build build/Sori.apk
-make install SERIAL=<serial-of-new-phone>
+make build                 # build build/Sori.apk from app/ and shim/
+make install SERIAL=<serial-of-phone>
 ```
 
 `make help` lists every target. The first build creates a signing key in `keys/`. Keep it:
 updates install over the existing app only when signed with the same key.
-
-### Getting the input files
-
-`make pull` needs the old phone with USB debugging on. It writes:
-
-| Path | What |
-| --- | --- |
-| `input/app/SamsungMusic_20_ESS.{apk,odex}` | the stock app (resources) and its optimised code |
-| `input/framework/` | the device framework: boot classpath odex files, `samsung_library_music_ess`, framework resources |
-| `input/bootclasspath.txt` | the device's `$BOOTCLASSPATH` |
-
-You can also extract the same files from a stock firmware image. Other models or firmware
-versions may work if they ship the same app. Adjust `config/device.conf`.
 
 ## First launch
 
@@ -75,40 +58,37 @@ playlists to the app that created them).
 
 ## How it works
 
-`prepare` decodes the resources with apktool and deodexes the app with baksmali. It then merges
-in Samsung's music library, which on the phone lived in the framework.
+- **[`app/`](app/)** is the ported app as apktool source: `AndroidManifest.xml`, `res/` and
+  `smali/`. It is Samsung's app with Samsung's music library merged in, already patched for
+  current Android: new package name, target SDK 24, framework calls redirected to the shim,
+  screen-size resources, a two-pane landscape player, and fixes found on modern Android.
+  Change the app by editing these files directly.
+- **[`shim/`](shim/)** is our Java compatibility layer (`com.sori.shim`). It covers MediaStore
+  differences, playlists, media buttons via a real `MediaSession`, permissions and Samsung
+  feature flags.
+- **`make build`** compiles the shim, converts it to smali, adds it to a copy of `app/`, then
+  assembles, aligns and signs the APK.
 
-`build` then runs these steps, all idempotent:
-
-1. **`scripts/patch/rewrite_smali.py`** redirects calls to TouchWiz-only, removed or hidden
-   Android APIs to static replacements in the shim (`com.sori.shim.S`).
-2. **`scripts/patch/patch_project.py`** updates the manifest: new package and provider
-   authorities, target SDK 24, modern permissions, and a launcher activity that requests runtime
-   permissions.
-3. **`scripts/patch/screen_sizes.py`** generates size-based resources for the full player, and
-   **`scripts/patch/landscape_player.py`** replaces the landscape player with a two-pane layout.
-4. **`scripts/patch/fixes.py`** applies targeted smali fixes found while running the app on
-   modern Android. Each one fails the build if its target code isn't found.
-5. **`shim/`** is the Java compatibility layer: it is compiled, converted to smali and added to
-   the app. It covers MediaStore differences, playlists, media buttons and Samsung feature flags.
+`app/` was originally made by decoding and deodexing the stock app from the phone and running
+patch scripts over it. Those scripts are in the git history, before `app/` was added.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions and
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for testing and adding patches.
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for testing and making changes.
 
 ## Known issues
 
-- The landscape full player shows no album art, and a suggestions panel overlaps the lyrics.
 - Lyrics are read only from ID3v2.3 tags. The original app was the same.
 - SoundAlive opens the system equalizer: Samsung's effects engine isn't available.
 - Years list: untagged tracks are grouped under "0".
 
 ## License
 
-The scripts and shim in this repository are licensed under the [GNU GPL v3](LICENSE).
-The license doesn't cover Samsung's app, which isn't part of this repository.
+Our own work in this repository (`shim/`, `scripts/`, the docs, and our changes to the app) is
+licensed under the [GNU GPL v3](LICENSE). Samsung's app in `app/` isn't ours to license: it stays
+Samsung's property and isn't covered by the GPL.
 
 ## Legal
 
 Samsung, Galaxy and the Music app are trademarks and property of Samsung Electronics. This project
-is not affiliated with or endorsed by Samsung. It distributes no Samsung code or resources, and
-`.gitignore` keeps `input/`, `work/` and `build/` out of version control.
+is not affiliated with or endorsed by Samsung. This repository includes Samsung's app for the
+owner's personal use: keep it private.
